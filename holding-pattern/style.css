@@ -109,3 +109,213 @@ body {
 #start-button:active {
     background: rgba(0, 255, 136, 0.2);
 }
+
+/* HUD Styles */
+
+#hud-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    background: var(--hud-bg);
+    border-bottom: 1px solid var(--hud-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    color: var(--text-primary);
+    font-size: 13px;
+    pointer-events: auto;
+}
+
+#hud-right {
+    position: absolute;
+    top: 50px;
+    right: 0;
+    width: 200px;
+    bottom: 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+}
+
+#hud-arrivals,
+#hud-departures {
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    border-radius: 4px;
+    padding: 8px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.hud-panel-title {
+    font-size: 11px;
+    color: var(--text-primary);
+    opacity: 0.6;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+}
+
+.hud-entry {
+    font-size: 11px;
+    color: var(--text-green);
+    padding: 2px 0;
+    display: flex;
+    justify-content: space-between;
+}
+
+.hud-entry .callsign {
+    flex: 1;
+}
+
+.hud-entry .passengers {
+    color: var(--text-primary);
+    opacity: 0.7;
+}
+
+.hud-entry.holding-warning {
+    color: var(--warning);
+}
+
+.hud-entry.holding-danger {
+    color: var(--danger);
+}
+
+#hud-bottom-left {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 10px 20px;
+    background: var(--hud-bg);
+    border-top: 1px solid var(--hud-border);
+    border-right: 1px solid var(--hud-border);
+}
+
+#hud-bottom-right {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    padding: 10px 20px;
+    background: var(--hud-bg);
+    border-top: 1px solid var(--hud-border);
+    border-left: 1px solid var(--hud-border);
+}
+
+.hud-label {
+    font-size: 10px;
+    color: var(--text-primary);
+    opacity: 0.5;
+    letter-spacing: 2px;
+}
+
+#hud-lives {
+    font-size: 28px;
+    color: var(--text-green);
+    font-weight: bold;
+    transition: color 0.3s;
+}
+
+#hud-grade {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--text-green);
+    transition: color 0.3s;
+}
+
+#hud-grade.grade-c {
+    color: var(--warning);
+}
+
+#hud-grade.grade-b {
+    color: #ff6600;
+}
+
+#hud-grade.grade-a {
+    color: var(--danger);
+}
+
+#hud-lives.dropping {
+    color: var(--danger);
+    animation: lives-drop 0.5s ease-out;
+}
+
+#hud-lives.flash-green {
+    text-shadow: 0 0 12px rgba(0, 255, 136, 0.8);
+}
+
+@keyframes lives-drop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* Level-over overlay */
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.overlay-content {
+    text-align: center;
+}
+
+#level-over {
+    background: rgba(0, 0, 0, 0.95);
+}
+
+#lives-lost-count {
+    font-size: 72px;
+    color: var(--danger);
+    font-weight: bold;
+}
+
+#lives-lost-label {
+    font-size: 14px;
+    color: var(--text-primary);
+    opacity: 0.6;
+    letter-spacing: 3px;
+    margin-bottom: 40px;
+}
+
+#level-failed {
+    font-size: 24px;
+    color: var(--text-primary);
+    letter-spacing: 4px;
+    margin-bottom: 30px;
+}
+
+#btn-retry {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    color: var(--danger);
+    background: transparent;
+    border: 1px solid var(--danger);
+    padding: 0.8rem 2.5rem;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+#btn-retry:hover {
+    background: rgba(255, 34, 0, 0.1);
+    box-shadow: 0 0 15px rgba(255, 34, 0, 0.2);
+}
+
+#btn-retry:active {
+    background: rgba(255, 34, 0, 0.2);
+}

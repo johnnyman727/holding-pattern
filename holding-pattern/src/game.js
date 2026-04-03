@@ -1,11 +1,14 @@
 import { Spawner } from './spawner.js';
 import { CollisionDetector } from './collision.js';
+import { CrashSequence } from './crash.js';
 
 export class Game {
-    constructor(app, airport, renderer) {
+    constructor(app, airport, renderer, hud, audio) {
         this.app = app;
         this.airport = airport;
         this.renderer = renderer;
+        this.hud = hud;
+        this.audio = audio;
         this.state = 'menu';
         this.aircraft = [];
         this.spawner = new Spawner(airport);
@@ -18,10 +21,24 @@ export class Game {
         this.timeScale = 1.0;
         this.crashPair = null;
         this.timeDilationTimer = 0;
+        this.crashSequence = new CrashSequence(app, renderer, hud, audio);
+
+        // Wire up retry button
+        const retryBtn = document.getElementById('btn-retry');
+        if (retryBtn) {
+            retryBtn.addEventListener('click', () => {
+                document.getElementById('level-over').classList.add('hidden');
+                this.renderer.clear();
+                this.renderer.drawAirport(this.airport);
+                this.start();
+            });
+        }
     }
 
     start() {
+        this.audio.stopAll();
         this.state = 'playing';
+        this.hud.show();
         this.aircraft = [];
         this.elapsed = 0;
         this.livesSaved = 0;
@@ -33,9 +50,20 @@ export class Game {
         this.crashPair = null;
         this.timeScale = 1.0;
         this.timeDilationTimer = 0;
+
+        this.audio.startAmbientHum();
+        this.audio.startHeartbeat(60);
+        this.audio.startRadioChatter();
     }
 
     update(rawDt) {
+        if (this.state === 'crash') {
+            this.crashSequence.update(rawDt);
+            // Keep aircraft visible during crash
+            this.renderer.updateAircraft(this.aircraft, rawDt);
+            return;
+        }
+
         if (this.state !== 'playing') return;
 
         // Time dilation: decrement timer with raw dt before scaling
@@ -49,6 +77,8 @@ export class Game {
 
         const dt = rawDt * this.timeScale;
         this.elapsed += dt;
+
+        this.audio.setHeartbeatTempo(60 + this.aircraft.length * 5);
 
         this.spawner.update(dt, this.elapsed, this.aircraft);
 
@@ -79,6 +109,8 @@ export class Game {
             if (curr === 'landed') {
                 this.planesLanded++;
                 this.livesSaved += a.passengers;
+                this.hud.flashLives();
+                this.audio.playLanding();
                 if (a.assignedRunway) {
                     a.assignedRunway.occupied = false;
                     a.assignedRunway.occupiedBy = null;
@@ -113,6 +145,18 @@ export class Game {
             this.state = 'crash';
             this.crashPair = [aircraftA, aircraftB];
             console.log('COLLISION!', aircraftA.callsign, aircraftB.callsign);
+
+            this.crashSequence.trigger(aircraftA, aircraftB, this);
+            this.crashSequence.onComplete = () => {
+                const overlay = document.getElementById('level-over');
+                const countEl = document.getElementById('lives-lost-count');
+                if (countEl) {
+                    countEl.textContent = this.crashSequence.totalLivesLost;
+                }
+                if (overlay) {
+                    overlay.classList.remove('hidden');
+                }
+            };
             return;
         }
 
@@ -126,6 +170,8 @@ export class Game {
 
             // Trigger visual effect
             this.renderer.addNearMissEffect(a, b);
+
+            this.audio.playConflictAlarm();
         }
 
         this.collisionDetector.update(dt);
@@ -133,12 +179,15 @@ export class Game {
         this.aircraft = this.aircraft.filter(a => a.isActive());
 
         this.renderer.updateAircraft(this.aircraft, rawDt);
+
+        this.hud.update(this);
     }
 
     selectAircraft(aircraft) {
         this.deselectAll();
         this.selectedAircraft = aircraft;
         aircraft.selected = true;
+        this.audio.playClick();
     }
 
     assignRunway(aircraft, runway) {
@@ -147,11 +196,13 @@ export class Game {
         }
         aircraft.assignRunway(runway);
         this.deselectAll();
+        this.audio.playAssign();
     }
 
     clearForTakeoff(aircraft, runway) {
         aircraft.clearForTakeoff(runway);
         this.deselectAll();
+        this.audio.playTakeoff();
     }
 
     deselectAll() {

@@ -3,6 +3,8 @@ import { Airport } from './airport.js';
 import { Renderer } from './renderer.js';
 import { Game } from './game.js';
 import { InputHandler } from './input.js';
+import { HUD } from './hud.js';
+import { AudioManager } from './audio.js';
 
 let app;
 let game;
@@ -22,7 +24,9 @@ async function init() {
     const renderer = new Renderer(app, app.stage);
     renderer.drawAirport(airport);
 
-    game = new Game(app, airport, renderer);
+    const hud = new HUD();
+    const audio = new AudioManager();
+    game = new Game(app, airport, renderer, hud, audio);
 
     const input = new InputHandler(app.canvas, game, airport, renderer);
 
@@ -33,6 +37,7 @@ async function init() {
     const startScreen = document.getElementById('start-screen');
     const startButton = document.getElementById('start-button');
     startButton.addEventListener('click', () => {
+        audio.init();
         game.start();
         startScreen.style.display = 'none';
     });

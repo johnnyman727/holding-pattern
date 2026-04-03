@@ -12,7 +12,40 @@
 </head>
 <body>
     <div id="game-container"></div>
-    <div id="hud"></div>
+    <div id="hud">
+        <div id="hud-top">
+            <span id="hud-airport">KGEN</span>
+            <span id="hud-clock"></span>
+            <span id="hud-timer">0:00 / 5:00</span>
+            <span id="hud-landed">LANDED: 0 / 15</span>
+        </div>
+        <div id="hud-right">
+            <div id="hud-arrivals">
+                <div class="hud-panel-title">ARRIVALS</div>
+                <div id="arrivals-list"></div>
+            </div>
+            <div id="hud-departures">
+                <div class="hud-panel-title">DEPARTURES</div>
+                <div id="departures-list"></div>
+            </div>
+        </div>
+        <div id="hud-bottom-left">
+            <div class="hud-label">LIVES SAVED</div>
+            <div id="hud-lives">0</div>
+        </div>
+        <div id="hud-bottom-right">
+            <div class="hud-label">SAFETY GRADE</div>
+            <div id="hud-grade">CLEAN</div>
+        </div>
+    </div>
+    <div id="level-over" class="overlay hidden">
+        <div class="overlay-content">
+            <div id="lives-lost-count"></div>
+            <div id="lives-lost-label">LIVES LOST</div>
+            <div id="level-failed">LEVEL FAILED</div>
+            <button id="btn-retry">TRY AGAIN</button>
+        </div>
+    </div>
     <div id="start-screen">
         <div class="start-screen-content">
             <h1 class="title">HOLDING PATTERN</h1>
