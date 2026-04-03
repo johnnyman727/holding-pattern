@@ -1,8 +1,10 @@
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from './constants.js';
 import { Airport } from './airport.js';
 import { Renderer } from './renderer.js';
+import { Game } from './game.js';
 
 let app;
+let game;
 
 async function init() {
     app = new PIXI.Application();
@@ -19,10 +21,16 @@ async function init() {
     const renderer = new Renderer(app, app.stage);
     renderer.drawAirport(airport);
 
+    game = new Game(app, airport, renderer);
+
+    // Register game loop ticker
+    app.ticker.add((ticker) => game.update(ticker.deltaMS));
+
     // Wire up start button
     const startScreen = document.getElementById('start-screen');
     const startButton = document.getElementById('start-button');
     startButton.addEventListener('click', () => {
+        game.start();
         startScreen.style.display = 'none';
     });
 
