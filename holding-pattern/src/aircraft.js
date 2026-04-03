@@ -124,7 +124,7 @@ export class Aircraft {
             }
 
             case 'landed':
-                this.state = 'removed';
+                // Wait for game.js to process this state before removing
                 break;
 
             case 'at_gate':

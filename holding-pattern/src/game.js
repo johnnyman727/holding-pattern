@@ -35,19 +35,50 @@ export class Game {
 
         this.spawner.update(dt, this.elapsed, this.aircraft);
 
-        this.aircraft.forEach(a => a.update(dt));
-
-        // Check for newly landed aircraft
+        // Capture previous states before updating
+        const prevStates = new Map();
         for (const a of this.aircraft) {
-            if (a.state === 'landed') {
-                this.onAircraftLanded(a);
-                a.state = 'removed';
-            }
+            prevStates.set(a, a.state);
         }
 
-        // Check for departed aircraft that were at gates: free the gate
+        this.aircraft.forEach(a => a.update(dt));
+
+        // Detect state transitions and manage runway/gate lifecycle
         for (const a of this.aircraft) {
-            if (a.state === 'departed' && !a.isArrival) {
+            const prev = prevStates.get(a);
+            const curr = a.state;
+
+            if (prev === curr) continue;
+
+            // Runway becomes occupied when landing or takeoff roll begins
+            if (curr === 'landing' || curr === 'takeoff_roll') {
+                if (a.assignedRunway) {
+                    a.assignedRunway.occupied = true;
+                    a.assignedRunway.occupiedBy = a;
+                }
+            }
+
+            // Landing complete: score, free runway, mark removed
+            if (curr === 'landed') {
+                this.planesLanded++;
+                this.livesSaved += a.passengers;
+                if (a.assignedRunway) {
+                    a.assignedRunway.occupied = false;
+                    a.assignedRunway.occupiedBy = null;
+                }
+                a.state = 'removed';
+            }
+
+            // Takeoff complete: free runway
+            if (curr === 'departed' && prev === 'takeoff_roll') {
+                if (a.assignedRunway) {
+                    a.assignedRunway.occupied = false;
+                    a.assignedRunway.occupiedBy = null;
+                }
+            }
+
+            // Departure aircraft removed or departed: free gate
+            if ((curr === 'departed' || curr === 'removed') && !a.isArrival) {
                 for (const gate of this.airport.gates) {
                     if (gate.aircraft === a) {
                         gate.occupied = false;
@@ -60,11 +91,6 @@ export class Game {
         this.aircraft = this.aircraft.filter(a => a.isActive());
 
         this.renderer.updateAircraft(this.aircraft);
-    }
-
-    onAircraftLanded(aircraft) {
-        this.planesLanded++;
-        this.livesSaved += aircraft.passengers;
     }
 
     selectAircraft(aircraft) {
