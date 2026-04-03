@@ -1,4 +1,5 @@
 import { Spawner } from './spawner.js';
+import { CollisionDetector } from './collision.js';
 
 export class Game {
     constructor(app, airport, renderer) {
@@ -8,12 +9,14 @@ export class Game {
         this.state = 'menu';
         this.aircraft = [];
         this.spawner = new Spawner(airport);
+        this.collisionDetector = new CollisionDetector();
         this.elapsed = 0;
         this.livesSaved = 0;
         this.planesLanded = 0;
         this.nearMisses = 0;
         this.selectedAircraft = null;
         this.timeScale = 1.0;
+        this.crashPair = null;
     }
 
     start() {
@@ -25,6 +28,8 @@ export class Game {
         this.nearMisses = 0;
         this.selectedAircraft = null;
         this.spawner = new Spawner(this.airport);
+        this.collisionDetector = new CollisionDetector();
+        this.crashPair = null;
     }
 
     update(dt) {
@@ -88,6 +93,24 @@ export class Game {
             }
         }
 
+        // Collision detection
+        const { collision, nearMisses } = this.collisionDetector.checkCollisions(this.aircraft);
+
+        if (collision) {
+            const [aircraftA, aircraftB] = collision;
+            this.state = 'crash';
+            this.crashPair = [aircraftA, aircraftB];
+            console.log('COLLISION!', aircraftA.callsign, aircraftB.callsign);
+            return;
+        }
+
+        for (const [a, b] of nearMisses) {
+            this.nearMisses++;
+            console.log('NEAR MISS!', a.callsign, b.callsign);
+        }
+
+        this.collisionDetector.update(dt);
+
         this.aircraft = this.aircraft.filter(a => a.isActive());
 
         this.renderer.updateAircraft(this.aircraft);
@@ -100,6 +123,9 @@ export class Game {
     }
 
     assignRunway(aircraft, runway) {
+        if (runway.occupied) {
+            console.log('WARNING: Runway', runway.id, 'is currently occupied!');
+        }
         aircraft.assignRunway(runway);
         this.deselectAll();
     }
