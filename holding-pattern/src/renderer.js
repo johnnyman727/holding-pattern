@@ -19,6 +19,7 @@ export class Renderer {
     }
 
     drawAirport(airport) {
+        this._airport = airport;
         // Draw runways
         for (const runway of airport.runways) {
             const rwyGfx = new PIXI.Graphics();
@@ -35,6 +36,29 @@ export class Renderer {
                 rwyGfx.rect(cx, runway.y1 - 1, end - cx, 2);
                 rwyGfx.fill(COLORS.RUNWAY_MARKING);
                 cx = end + gapLength;
+            }
+
+            // Threshold markings ("piano keys") at each end
+            const thresholdLines = 4;
+            const lineLength = 8;
+            const lineSpacing = 4;
+
+            // Left threshold
+            for (let i = 0; i < thresholdLines; i++) {
+                const offset = (i - (thresholdLines - 1) / 2) * lineSpacing;
+                const cx = runway.x1 + 6;
+                const cy = runway.y1 + offset;
+                rwyGfx.rect(cx - 1, cy - lineLength / 2, 2, lineLength);
+                rwyGfx.fill(COLORS.RUNWAY_MARKING);
+            }
+
+            // Right threshold
+            for (let i = 0; i < thresholdLines; i++) {
+                const offset = (i - (thresholdLines - 1) / 2) * lineSpacing;
+                const cx = runway.x2 - 6;
+                const cy = runway.y1 + offset;
+                rwyGfx.rect(cx - 1, cy - lineLength / 2, 2, lineLength);
+                rwyGfx.fill(COLORS.RUNWAY_MARKING);
             }
 
             this.runwayLayer.addChild(rwyGfx);
@@ -122,7 +146,9 @@ export class Renderer {
             color = flash ? COLORS.DANGER : COLORS.AIRCRAFT_ACTIVE;
         } else if (aircraft.state === 'holding') {
             color = COLORS.AIRCRAFT_HOLDING;
-            alpha = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+            // Faster pulse when holding longer
+            const pulseSpeed = aircraft.holdingTime > 60000 ? 150 : 300;
+            alpha = Math.sin(Date.now() / pulseSpeed) * 0.3 + 0.7;
         } else if (aircraft.state === 'at_gate') {
             color = COLORS.AIRCRAFT_ACTIVE;
             alpha = 0.5;
@@ -139,8 +165,22 @@ export class Renderer {
             container.addChild(ring);
         }
 
+        // Trail dots for approaching/assigned aircraft
+        if (aircraft.trail && aircraft.trail.length > 0) {
+            const trailGfx = new PIXI.Graphics();
+            const alphas = [0.05, 0.1, 0.2, 0.3];
+            for (let i = 0; i < aircraft.trail.length; i++) {
+                const t = aircraft.trail[i];
+                const a = alphas[i] || 0.05;
+                trailGfx.circle(t.x, t.y, 2);
+                trailGfx.fill({ color: color, alpha: a });
+            }
+            container.addChild(trailGfx);
+        }
+
         // Holding orbit path
         if (aircraft.state === 'holding') {
+            const effectiveRadius = HOLDING_RADIUS + (aircraft.holdingIndex || 0) * 20;
             const orbitGfx = new PIXI.Graphics();
             const cx = aircraft.holdingCenter.x;
             const cy = aircraft.holdingCenter.y;
@@ -149,10 +189,10 @@ export class Renderer {
             for (let i = 0; i < segments; i++) {
                 const startAngle = (i / segments) * Math.PI * 2;
                 const endAngle = ((i + dashRatio) / segments) * Math.PI * 2;
-                const sx = cx + Math.cos(startAngle) * HOLDING_RADIUS;
-                const sy = cy + Math.sin(startAngle) * HOLDING_RADIUS;
-                const ex = cx + Math.cos(endAngle) * HOLDING_RADIUS;
-                const ey = cy + Math.sin(endAngle) * HOLDING_RADIUS;
+                const sx = cx + Math.cos(startAngle) * effectiveRadius;
+                const sy = cy + Math.sin(startAngle) * effectiveRadius;
+                const ex = cx + Math.cos(endAngle) * effectiveRadius;
+                const ey = cy + Math.sin(endAngle) * effectiveRadius;
                 orbitGfx.moveTo(sx, sy);
                 orbitGfx.lineTo(ex, ey);
             }
@@ -173,13 +213,21 @@ export class Renderer {
         g.rotation = aircraft.heading;
         container.addChild(g);
 
-        // Data tag
+        // Data tag - color reflects holding urgency
+        let tagColor = 0xffffff;
+        if (aircraft.state === 'holding') {
+            if (aircraft.holdingTime > 120000) {
+                tagColor = COLORS.DANGER;
+            } else if (aircraft.holdingTime > 60000) {
+                tagColor = COLORS.WARNING;
+            }
+        }
         const tag = new PIXI.Text({
             text: `${aircraft.callsign} ${aircraft.type}`,
             style: {
                 fontFamily: 'JetBrains Mono, monospace',
                 fontSize: 10,
-                fill: 0xffffff,
+                fill: tagColor,
             },
         });
         tag.x = aircraft.x + 15;
@@ -187,6 +235,29 @@ export class Renderer {
         container.addChild(tag);
 
         this.aircraftLayer.addChild(container);
+    }
+
+    drawRunwayGlow(airport) {
+        for (const runway of airport.runways) {
+            if (!runway.occupied || !runway.occupiedBy) continue;
+
+            const ac = runway.occupiedBy;
+            const isArrival = ac.state === 'landing';
+            const glowColor = isArrival ? COLORS.AIRCRAFT_ACTIVE : COLORS.WARNING;
+            const pulseAlpha = Math.sin(Date.now() / 400) * 0.1 + 0.25;
+
+            const gfx = new PIXI.Graphics();
+            const rwyWidth = runway.x2 - runway.x1;
+            const padding = 6;
+            gfx.rect(
+                runway.x1 - padding,
+                runway.y1 - runway.width / 2 - padding,
+                rwyWidth + padding * 2,
+                runway.width + padding * 2,
+            );
+            gfx.stroke({ color: glowColor, width: 2, alpha: pulseAlpha });
+            this.pathLayer.addChild(gfx);
+        }
     }
 
     drawApproachPath(aircraft) {
@@ -239,6 +310,11 @@ export class Renderer {
         for (const effect of this.nearMissEffects) {
             nearMissAircraft.add(effect.aircraftA);
             nearMissAircraft.add(effect.aircraftB);
+        }
+
+        // Active runway glow
+        if (this._airport) {
+            this.drawRunwayGlow(this._airport);
         }
 
         for (const aircraft of aircraftList) {

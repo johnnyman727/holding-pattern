@@ -193,6 +193,12 @@ export class Game {
 
             if (prev === curr) continue;
 
+            // Holding pattern stacking: assign index based on how many are already holding
+            if (curr === 'holding' && prev !== 'holding') {
+                const holdingCount = this.aircraft.filter(ac => ac !== a && ac.state === 'holding').length;
+                a.holdingIndex = holdingCount;
+            }
+
             // Runway becomes occupied when landing or takeoff roll begins
             if (curr === 'landing' || curr === 'takeoff_roll') {
                 if (a.assignedRunway) {

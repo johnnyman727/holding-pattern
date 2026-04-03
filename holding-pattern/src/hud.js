@@ -31,6 +31,15 @@ export class HUD {
         const totalSec = String(Math.floor((LEVEL_DURATION % 60000) / 1000)).padStart(2, '0');
         this.timerEl.textContent = `${elapsedMin}:${String(elapsedRemSec).padStart(2, '0')} / ${totalMin}:${totalSec}`;
 
+        // Timer urgency colors
+        const remaining = LEVEL_DURATION - game.elapsed;
+        this.timerEl.classList.remove('timer-warning', 'timer-danger');
+        if (remaining <= 30000) {
+            this.timerEl.classList.add('timer-danger');
+        } else if (remaining <= 60000) {
+            this.timerEl.classList.add('timer-warning');
+        }
+
         // Landed counter
         this.landedEl.textContent = `LANDED: ${game.planesLanded} / ${REQUIRED_LANDINGS}`;
 
@@ -101,9 +110,9 @@ export class HUD {
     }
 
     flashLives() {
-        this.livesEl.classList.add('flash-green');
+        this.livesEl.classList.add('flash-green', 'flash');
         setTimeout(() => {
-            this.livesEl.classList.remove('flash-green');
+            this.livesEl.classList.remove('flash-green', 'flash');
         }, 300);
     }
 

@@ -211,11 +211,23 @@ body {
     letter-spacing: 2px;
 }
 
+#hud-timer {
+    transition: color 0.5s;
+}
+
+#hud-timer.timer-warning {
+    color: var(--warning);
+}
+
+#hud-timer.timer-danger {
+    color: var(--danger);
+}
+
 #hud-lives {
     font-size: 28px;
     color: var(--text-green);
     font-weight: bold;
-    transition: color 0.3s;
+    transition: transform 0.2s, color 0.3s;
 }
 
 #hud-grade {
@@ -235,6 +247,10 @@ body {
 
 #hud-grade.grade-a {
     color: var(--danger);
+}
+
+#hud-lives.flash {
+    transform: scale(1.2);
 }
 
 #hud-lives.dropping {

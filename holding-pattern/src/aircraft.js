@@ -32,7 +32,10 @@ export class Aircraft {
         this.holdingCenter = { x: 0, y: 0 };
         this.stateTimer = 0;
         this.holdingTime = 0;
+        this.holdingIndex = 0;
         this.selected = false;
+        this.trail = [];
+        this._trailTimer = 0;
     }
 
     static _generateCallsign() {
@@ -79,6 +82,18 @@ export class Aircraft {
     update(dt) {
         const dtSec = dt / 1000;
 
+        // Trail tracking for approaching/assigned aircraft
+        if (this.state === 'approaching' || this.state === 'assigned') {
+            this._trailTimer += dt;
+            if (this._trailTimer >= 150) {
+                this._trailTimer = 0;
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > 4) this.trail.shift();
+            }
+        } else if (this.trail.length > 0 && this.state !== 'holding') {
+            this.trail = [];
+        }
+
         switch (this.state) {
             case 'approaching':
                 this._moveAlongHeading(dtSec);
@@ -88,16 +103,19 @@ export class Aircraft {
                         this.state = 'holding';
                         this.holdingCenter = { x: this.x, y: this.y };
                         this.holdingAngle = 0;
+                        this.trail = [];
                     }
                 }
                 break;
 
-            case 'holding':
+            case 'holding': {
+                const effectiveRadius = HOLDING_RADIUS + this.holdingIndex * 20;
                 this.holdingAngle += HOLDING_SPEED * dtSec;
-                this.x = this.holdingCenter.x + Math.cos(this.holdingAngle) * HOLDING_RADIUS;
-                this.y = this.holdingCenter.y + Math.sin(this.holdingAngle) * HOLDING_RADIUS;
+                this.x = this.holdingCenter.x + Math.cos(this.holdingAngle) * effectiveRadius;
+                this.y = this.holdingCenter.y + Math.sin(this.holdingAngle) * effectiveRadius;
                 this.holdingTime += dt;
                 break;
+            }
 
             case 'assigned': {
                 const threshold = this.assignedRunway.thresholdLeft;
