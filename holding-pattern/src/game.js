@@ -310,7 +310,7 @@ export class Game {
 
         this.renderer.updateAircraft(this.aircraft, rawDt);
 
-        this.hud.update(this);
+        this.hud.update(this, rawDt);
 
         // Win/lose check: time expired
         if (this.elapsed >= LEVEL_DURATION) {
@@ -334,8 +334,6 @@ export class Game {
         if (runway.occupied) {
             console.log('WARNING: Runway', runway.id, 'is currently occupied!');
             this.renderer.flashRunwayWarning(runway);
-            this.deselectAll();
-            return;
         }
         aircraft.assignRunway(runway);
         this.deselectAll();
@@ -346,8 +344,6 @@ export class Game {
         if (runway.occupied) {
             console.log('WARNING: Runway', runway.id, 'is currently occupied!');
             this.renderer.flashRunwayWarning(runway);
-            this.deselectAll();
-            return;
         }
         aircraft.clearForTakeoff(runway);
         this.deselectAll();

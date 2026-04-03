@@ -15,7 +15,7 @@ export class HUD {
         this.LIST_UPDATE_INTERVAL = 500;
     }
 
-    update(game) {
+    update(game, dt) {
         // Clock: real time HH:MM:SS
         const now = new Date();
         const hh = String(now.getHours()).padStart(2, '0');
@@ -52,7 +52,7 @@ export class HUD {
         this.gradeEl.className = grade.className;
 
         // Throttled list updates
-        this.listUpdateTimer += 16; // approximate frame time
+        this.listUpdateTimer += dt;
         if (this.listUpdateTimer >= this.LIST_UPDATE_INTERVAL) {
             this.listUpdateTimer = 0;
             this._updateArrivals(game.aircraft);

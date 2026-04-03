@@ -24,7 +24,7 @@ export class CollisionDetector {
         }
 
         // Near-miss check: aircraft in flight states that are too close
-        const flightStates = new Set(['approaching', 'assigned', 'landing', 'takeoff_roll', 'holding']);
+        const flightStates = new Set(['approaching', 'assigned', 'landing', 'takeoff_roll']);
         const inFlight = aircraftList.filter(a => a.isActive() && flightStates.has(a.state));
 
         for (let i = 0; i < inFlight.length; i++) {

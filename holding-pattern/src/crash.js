@@ -203,7 +203,7 @@ export class CrashSequence {
         // Drop one life every 30ms
         while (this.dropTimer >= 30 && this.livesDropped < this.totalLivesLost) {
             this.dropTimer -= 30;
-            this.game.livesSaved -= 1;
+            this.game.livesSaved = Math.max(0, this.game.livesSaved - 1);
             this.livesDropped++;
             this.audio.playCounterTick();
 
@@ -215,7 +215,7 @@ export class CrashSequence {
         }
 
         // Update HUD to reflect changes
-        this.hud.update(this.game);
+        this.hud.update(this.game, dt);
     }
 
     _drawFadeToBlack() {
