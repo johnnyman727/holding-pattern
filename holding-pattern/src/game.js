@@ -1,6 +1,7 @@
 import { Spawner } from './spawner.js';
 import { CollisionDetector } from './collision.js';
 import { CrashSequence } from './crash.js';
+import { LEVEL_DURATION, REQUIRED_LANDINGS } from './constants.js';
 
 export class Game {
     constructor(app, airport, renderer, hud, audio) {
@@ -23,13 +24,29 @@ export class Game {
         this.timeDilationTimer = 0;
         this.crashSequence = new CrashSequence(app, renderer, hud, audio);
 
-        // Wire up retry button
+        // Wire up retry button (crash screen)
         const retryBtn = document.getElementById('btn-retry');
         if (retryBtn) {
             retryBtn.addEventListener('click', () => {
-                document.getElementById('level-over').classList.add('hidden');
-                this.renderer.clear();
-                this.renderer.drawAirport(this.airport);
+                this.reset();
+                this.start();
+            });
+        }
+
+        // Wire up replay button (win screen)
+        const replayBtn = document.getElementById('btn-replay');
+        if (replayBtn) {
+            replayBtn.addEventListener('click', () => {
+                this.reset();
+                this.start();
+            });
+        }
+
+        // Wire up retry button (timeout screen)
+        const retryTimeoutBtn = document.getElementById('btn-retry-timeout');
+        if (retryTimeoutBtn) {
+            retryTimeoutBtn.addEventListener('click', () => {
+                this.reset();
                 this.start();
             });
         }
@@ -54,6 +71,85 @@ export class Game {
         this.audio.startAmbientHum();
         this.audio.startHeartbeat(60);
         this.audio.startRadioChatter();
+    }
+
+    reset() {
+        this.state = 'menu';
+        this.aircraft = [];
+        this.elapsed = 0;
+        this.livesSaved = 0;
+        this.planesLanded = 0;
+        this.nearMisses = 0;
+        this.selectedAircraft = null;
+        this.timeScale = 1.0;
+        this.crashPair = null;
+        this.timeDilationTimer = 0;
+        this.audio.stopAll();
+
+        // Hide all overlays
+        for (const id of ['level-over', 'win-screen', 'timeout-screen']) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        // Reset airport runway/gate state
+        for (const rwy of this.airport.runways) {
+            rwy.occupied = false;
+            rwy.occupiedBy = null;
+        }
+        for (const gate of this.airport.gates) {
+            gate.occupied = false;
+            gate.aircraft = null;
+        }
+
+        this.renderer.clear();
+        this.renderer.drawAirport(this.airport);
+    }
+
+    getGrade(nearMisses) {
+        if (nearMisses === 0) return 'CLEAN';
+        if (nearMisses <= 2) return 'C';
+        if (nearMisses <= 5) return 'B';
+        return 'A';
+    }
+
+    formatTime(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const min = Math.floor(totalSec / 60);
+        const sec = String(totalSec % 60).padStart(2, '0');
+        return `${min}:${sec}`;
+    }
+
+    showWinScreen() {
+        this.state = 'win';
+        this.audio.stopAll();
+
+        const grade = this.getGrade(this.nearMisses);
+        const gradeEl = document.getElementById('win-grade');
+        gradeEl.textContent = grade;
+        gradeEl.className = '';
+        if (grade === 'CLEAN') gradeEl.classList.add('grade-clean');
+        else if (grade === 'C') gradeEl.classList.add('grade-c');
+        else if (grade === 'B') gradeEl.classList.add('grade-b');
+        else gradeEl.classList.add('grade-a');
+
+        document.getElementById('win-landed').textContent = this.planesLanded;
+        document.getElementById('win-lives').textContent = this.livesSaved;
+        document.getElementById('win-near-misses').textContent = this.nearMisses;
+        document.getElementById('win-time').textContent = this.formatTime(this.elapsed);
+
+        document.getElementById('win-screen').classList.remove('hidden');
+    }
+
+    showTimeoutScreen() {
+        this.state = 'lose';
+        this.audio.stopAll();
+
+        document.getElementById('timeout-landed').textContent = this.planesLanded;
+        document.getElementById('timeout-required').textContent = REQUIRED_LANDINGS;
+        document.getElementById('timeout-lives').textContent = this.livesSaved;
+
+        document.getElementById('timeout-screen').classList.remove('hidden');
     }
 
     update(rawDt) {
@@ -181,6 +277,16 @@ export class Game {
         this.renderer.updateAircraft(this.aircraft, rawDt);
 
         this.hud.update(this);
+
+        // Win/lose check: time expired
+        if (this.elapsed >= LEVEL_DURATION) {
+            if (this.planesLanded >= REQUIRED_LANDINGS) {
+                this.showWinScreen();
+            } else {
+                this.showTimeoutScreen();
+            }
+            return;
+        }
     }
 
     selectAircraft(aircraft) {

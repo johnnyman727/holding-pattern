@@ -46,6 +46,32 @@
             <button id="btn-retry">TRY AGAIN</button>
         </div>
     </div>
+    <div id="win-screen" class="overlay hidden">
+        <div class="overlay-content">
+            <div id="win-title">SHIFT COMPLETE</div>
+            <div id="win-grade-label">SAFETY GRADE</div>
+            <div id="win-grade"></div>
+            <div id="win-stats">
+                <div class="stat-row"><span class="stat-label">PLANES LANDED</span><span id="win-landed"></span></div>
+                <div class="stat-row"><span class="stat-label">LIVES SAVED</span><span id="win-lives"></span></div>
+                <div class="stat-row"><span class="stat-label">NEAR MISSES</span><span id="win-near-misses"></span></div>
+                <div class="stat-row"><span class="stat-label">TIME</span><span id="win-time"></span></div>
+            </div>
+            <button id="btn-replay">REPLAY SHIFT</button>
+        </div>
+    </div>
+    <div id="timeout-screen" class="overlay hidden">
+        <div class="overlay-content">
+            <div id="timeout-title">SHIFT COMPLETE</div>
+            <div id="timeout-result">INSUFFICIENT LANDINGS</div>
+            <div id="timeout-stats">
+                <div class="stat-row"><span class="stat-label">PLANES LANDED</span><span id="timeout-landed"></span></div>
+                <div class="stat-row"><span class="stat-label">REQUIRED</span><span id="timeout-required"></span></div>
+                <div class="stat-row"><span class="stat-label">LIVES SAVED</span><span id="timeout-lives"></span></div>
+            </div>
+            <button id="btn-retry-timeout">TRY AGAIN</button>
+        </div>
+    </div>
     <div id="start-screen">
         <div class="start-screen-content">
             <h1 class="title">HOLDING PATTERN</h1>

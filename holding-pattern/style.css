@@ -319,3 +319,45 @@ body {
 #btn-retry:active {
     background: rgba(255, 34, 0, 0.2);
 }
+
+/* Win screen */
+#win-screen { background: rgba(0, 10, 2, 0.95); }
+#win-title { font-size: 28px; color: var(--text-green); letter-spacing: 4px; margin-bottom: 20px; }
+#win-grade-label { font-size: 11px; color: var(--text-primary); opacity: 0.5; letter-spacing: 3px; }
+#win-grade { font-size: 48px; font-weight: bold; margin-bottom: 30px; }
+#win-grade.grade-clean { color: var(--text-green); }
+#win-grade.grade-c { color: var(--warning); }
+#win-grade.grade-b { color: #ff6600; }
+#win-grade.grade-a { color: var(--danger); }
+
+#win-stats, #timeout-stats { margin: 20px 0 30px; }
+.stat-row { display: flex; justify-content: space-between; width: 250px; margin: 0 auto; padding: 8px 0; border-bottom: 1px solid var(--hud-border); font-size: 14px; }
+.stat-label { color: var(--text-primary); opacity: 0.6; }
+.stat-row span:last-child { color: var(--text-green); }
+
+#btn-replay, #btn-retry-timeout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    color: var(--text-green);
+    background: transparent;
+    border: 1px solid var(--text-green);
+    padding: 0.8rem 2.5rem;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+#btn-replay:hover, #btn-retry-timeout:hover {
+    background: rgba(0, 255, 136, 0.1);
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+}
+
+#btn-replay:active, #btn-retry-timeout:active {
+    background: rgba(0, 255, 136, 0.2);
+}
+
+/* Timeout screen */
+#timeout-screen { background: rgba(10, 5, 0, 0.95); }
+#timeout-title { font-size: 28px; color: var(--text-primary); letter-spacing: 4px; margin-bottom: 10px; }
+#timeout-result { font-size: 18px; color: var(--warning); letter-spacing: 3px; margin-bottom: 30px; }
