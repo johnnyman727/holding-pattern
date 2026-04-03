@@ -127,10 +127,19 @@ export class Renderer {
         this.pathLayer.removeChildren();
     }
 
+    flashRunwayWarning(runway) {
+        // Flash the runway amber to indicate it's occupied
+        const flash = { runway, timer: 600 };
+        if (!this._runwayWarnings) this._runwayWarnings = [];
+        this._runwayWarnings.push(flash);
+    }
+
     clear() {
         this.pathLayer.removeChildren();
         this.aircraftLayer.removeChildren();
         this.effectsLayer.removeChildren();
+        this.nearMissEffects = [];
+        this._runwayWarnings = [];
     }
 
     drawAircraft(aircraft, nearMiss = false) {
@@ -328,6 +337,32 @@ export class Renderer {
 
             if (aircraft.state === 'assigned') {
                 this.drawApproachPath(aircraft);
+            }
+        }
+
+        // Draw runway warning flashes
+        if (this._runwayWarnings) {
+            for (let i = this._runwayWarnings.length - 1; i >= 0; i--) {
+                const w = this._runwayWarnings[i];
+                w.timer -= (dt || 16);
+                if (w.timer <= 0) {
+                    this._runwayWarnings.splice(i, 1);
+                    continue;
+                }
+                // Pulsing amber highlight
+                const pulseAlpha = Math.sin((1 - w.timer / 600) * Math.PI * 4) * 0.4 + 0.4;
+                const gfx = new PIXI.Graphics();
+                const rwyWidth = w.runway.x2 - w.runway.x1;
+                const padding = 6;
+                gfx.rect(
+                    w.runway.x1 - padding,
+                    w.runway.y1 - w.runway.width / 2 - padding,
+                    rwyWidth + padding * 2,
+                    w.runway.width + padding * 2,
+                );
+                gfx.fill({ color: COLORS.WARNING, alpha: pulseAlpha * 0.3 });
+                gfx.stroke({ color: COLORS.WARNING, width: 2, alpha: pulseAlpha });
+                this.effectsLayer.addChild(gfx);
             }
         }
 

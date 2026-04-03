@@ -38,6 +38,9 @@ body {
 
 #game-container canvas {
     display: block;
+    max-width: 100%;
+    max-height: 100vh;
+    object-fit: contain;
 }
 
 #hud {
@@ -195,6 +198,13 @@ body {
 
 .hud-entry .callsign {
     flex: 1;
+}
+
+.hud-entry .hold-time {
+    color: var(--text-primary);
+    opacity: 0.5;
+    margin: 0 4px;
+    font-size: 10px;
 }
 
 .hud-entry .passengers {

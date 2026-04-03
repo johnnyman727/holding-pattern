@@ -84,7 +84,17 @@ export class Game {
         this.timeScale = 1.0;
         this.crashPair = null;
         this.timeDilationTimer = 0;
+
+        // Stop crash sequence if active
+        this.crashSequence.active = false;
+        this.crashSequence.phase = 0;
+        this.crashSequence.timer = 0;
+        this.crashSequence.particles = [];
+        this.crashSequence.onComplete = null;
+
         this.audio.stopAll();
+        // Restore master volume after crash silence fade
+        this.audio.setMasterVolume(0.5);
 
         // Hide all overlays
         for (const id of ['level-over', 'win-screen', 'timeout-screen']) {
@@ -94,6 +104,16 @@ export class Game {
                 el.classList.add('hidden');
             }
         }
+
+        // Remove lingering DOM classes
+        const livesEl = document.getElementById('hud-lives');
+        if (livesEl) livesEl.classList.remove('dropping');
+        const timerEl = document.getElementById('hud-timer');
+        if (timerEl) timerEl.classList.remove('timer-warning', 'timer-danger');
+
+        // Reset stage position (may be offset from crash shake)
+        this.app.stage.x = 0;
+        this.app.stage.y = 0;
 
         // Reset airport runway/gate state
         for (const rwy of this.airport.runways) {
@@ -112,7 +132,7 @@ export class Game {
     getGrade(nearMisses) {
         if (nearMisses === 0) return 'CLEAN';
         if (nearMisses <= 2) return 'C';
-        if (nearMisses <= 5) return 'B';
+        if (nearMisses <= 4) return 'B';
         return 'A';
     }
 
@@ -179,7 +199,7 @@ export class Game {
         }
 
         const dt = rawDt * this.timeScale;
-        this.elapsed += dt;
+        this.elapsed += rawDt;  // Level timer uses real time, unaffected by time dilation
 
         this.audio.setHeartbeatTempo(60 + this.aircraft.length * 5);
 
@@ -313,6 +333,9 @@ export class Game {
     assignRunway(aircraft, runway) {
         if (runway.occupied) {
             console.log('WARNING: Runway', runway.id, 'is currently occupied!');
+            this.renderer.flashRunwayWarning(runway);
+            this.deselectAll();
+            return;
         }
         aircraft.assignRunway(runway);
         this.deselectAll();
@@ -320,6 +343,12 @@ export class Game {
     }
 
     clearForTakeoff(aircraft, runway) {
+        if (runway.occupied) {
+            console.log('WARNING: Runway', runway.id, 'is currently occupied!');
+            this.renderer.flashRunwayWarning(runway);
+            this.deselectAll();
+            return;
+        }
         aircraft.clearForTakeoff(runway);
         this.deselectAll();
         this.audio.playTakeoff();
