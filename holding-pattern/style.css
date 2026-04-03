@@ -1,0 +1,111 @@
+:root {
+    --bg: #0a0e1a;
+    --runway: #3a4a5c;
+    --runway-marking: #c8d0dc;
+    --aircraft-active: #00ff88;
+    --aircraft-holding: #00ccff;
+    --warning: #ff8800;
+    --danger: #ff2200;
+    --hud-bg: rgba(10, 14, 26, 0.85);
+    --hud-border: rgba(58, 74, 92, 0.6);
+    --text-primary: #c8d0dc;
+    --text-green: #00ff88;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg);
+    color: var(--text-primary);
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+}
+
+#game-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+}
+
+#game-container canvas {
+    display: block;
+}
+
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#hud > * {
+    pointer-events: auto;
+}
+
+#start-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    z-index: 100;
+}
+
+.start-screen-content {
+    text-align: center;
+}
+
+.title {
+    font-size: 3.5rem;
+    font-weight: 700;
+    letter-spacing: 0.5em;
+    color: var(--text-green);
+    margin-bottom: 0.5rem;
+    text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+}
+
+.subtitle {
+    font-size: 0.85rem;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    color: var(--text-primary);
+    opacity: 0.6;
+    margin-bottom: 3rem;
+}
+
+#start-button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    color: var(--text-green);
+    background: transparent;
+    border: 1px solid var(--text-green);
+    padding: 0.8rem 2.5rem;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+#start-button:hover {
+    background: rgba(0, 255, 136, 0.1);
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+}
+
+#start-button:active {
+    background: rgba(0, 255, 136, 0.2);
+}
