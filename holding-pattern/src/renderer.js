@@ -1,4 +1,4 @@
-import { COLORS } from './constants.js';
+import { COLORS, HOLDING_RADIUS } from './constants.js';
 
 export class Renderer {
     constructor(app, stage) {
@@ -99,5 +99,124 @@ export class Renderer {
         this.pathLayer.removeChildren();
         this.aircraftLayer.removeChildren();
         this.effectsLayer.removeChildren();
+    }
+
+    drawAircraft(aircraft) {
+        const container = new PIXI.Container();
+
+        // Determine color and alpha based on state
+        let color = COLORS.AIRCRAFT_ACTIVE;
+        let alpha = 1.0;
+
+        if (aircraft.state === 'holding') {
+            color = COLORS.AIRCRAFT_HOLDING;
+            alpha = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+        } else if (aircraft.state === 'at_gate') {
+            color = COLORS.AIRCRAFT_ACTIVE;
+            alpha = 0.5;
+        }
+
+        // Selection ring
+        if (aircraft.selected === true) {
+            const ring = new PIXI.Graphics();
+            ring.circle(0, 0, 18);
+            const pulseAlpha = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+            ring.stroke({ color: 0xffffff, width: 1.5, alpha: pulseAlpha });
+            ring.x = aircraft.x;
+            ring.y = aircraft.y;
+            container.addChild(ring);
+        }
+
+        // Holding orbit path
+        if (aircraft.state === 'holding') {
+            const orbitGfx = new PIXI.Graphics();
+            const cx = aircraft.holdingCenter.x;
+            const cy = aircraft.holdingCenter.y;
+            const segments = 32;
+            const dashRatio = 0.5;
+            for (let i = 0; i < segments; i++) {
+                const startAngle = (i / segments) * Math.PI * 2;
+                const endAngle = ((i + dashRatio) / segments) * Math.PI * 2;
+                const sx = cx + Math.cos(startAngle) * HOLDING_RADIUS;
+                const sy = cy + Math.sin(startAngle) * HOLDING_RADIUS;
+                const ex = cx + Math.cos(endAngle) * HOLDING_RADIUS;
+                const ey = cy + Math.sin(endAngle) * HOLDING_RADIUS;
+                orbitGfx.moveTo(sx, sy);
+                orbitGfx.lineTo(ex, ey);
+            }
+            orbitGfx.stroke({ color: COLORS.AIRCRAFT_HOLDING, width: 1, alpha: 0.5 });
+            container.addChild(orbitGfx);
+        }
+
+        // Chevron shape
+        const g = new PIXI.Graphics();
+        g.moveTo(8, 0);
+        g.lineTo(-6, -6);
+        g.lineTo(-4, 0);
+        g.lineTo(-6, 6);
+        g.closePath();
+        g.fill({ color: color, alpha: alpha });
+        g.x = aircraft.x;
+        g.y = aircraft.y;
+        g.rotation = aircraft.heading;
+        container.addChild(g);
+
+        // Data tag
+        const tag = new PIXI.Text({
+            text: `${aircraft.callsign} ${aircraft.type}`,
+            style: {
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: 10,
+                fill: 0xffffff,
+            },
+        });
+        tag.x = aircraft.x + 15;
+        tag.y = aircraft.y - 5;
+        container.addChild(tag);
+
+        this.aircraftLayer.addChild(container);
+    }
+
+    drawApproachPath(aircraft) {
+        if (aircraft.state !== 'assigned' || !aircraft.assignedRunway) return;
+
+        const gfx = new PIXI.Graphics();
+        const threshold = aircraft.assignedRunway.thresholdLeft;
+        const dx = threshold.x - aircraft.x;
+        const dy = threshold.y - aircraft.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        const dashLen = 4;
+        const gapLen = 8;
+        const segLen = dashLen + gapLen;
+        const numSegs = Math.floor(dist / segLen);
+
+        const ux = dx / dist;
+        const uy = dy / dist;
+
+        for (let i = 0; i < numSegs; i++) {
+            const startD = i * segLen;
+            const endD = startD + dashLen;
+            gfx.moveTo(aircraft.x + ux * startD, aircraft.y + uy * startD);
+            gfx.lineTo(aircraft.x + ux * endD, aircraft.y + uy * endD);
+        }
+        gfx.stroke({ color: COLORS.AIRCRAFT_ACTIVE, width: 1 });
+
+        this.pathLayer.addChild(gfx);
+    }
+
+    updateAircraft(aircraftList) {
+        this.aircraftLayer.removeChildren();
+        this.pathLayer.removeChildren();
+
+        for (const aircraft of aircraftList) {
+            if (!aircraft.isActive()) continue;
+
+            this.drawAircraft(aircraft);
+
+            if (aircraft.state === 'assigned') {
+                this.drawApproachPath(aircraft);
+            }
+        }
     }
 }
