@@ -89,7 +89,10 @@ export class Game {
         // Hide all overlays
         for (const id of ['level-over', 'win-screen', 'timeout-screen']) {
             const el = document.getElementById(id);
-            if (el) el.classList.add('hidden');
+            if (el) {
+                el.classList.remove('visible');
+                el.classList.add('hidden');
+            }
         }
 
         // Reset airport runway/gate state
@@ -138,7 +141,9 @@ export class Game {
         document.getElementById('win-near-misses').textContent = this.nearMisses;
         document.getElementById('win-time').textContent = this.formatTime(this.elapsed);
 
-        document.getElementById('win-screen').classList.remove('hidden');
+        const winOverlay = document.getElementById('win-screen');
+        winOverlay.classList.remove('hidden');
+        requestAnimationFrame(() => winOverlay.classList.add('visible'));
     }
 
     showTimeoutScreen() {
@@ -149,7 +154,9 @@ export class Game {
         document.getElementById('timeout-required').textContent = REQUIRED_LANDINGS;
         document.getElementById('timeout-lives').textContent = this.livesSaved;
 
-        document.getElementById('timeout-screen').classList.remove('hidden');
+        const timeoutOverlay = document.getElementById('timeout-screen');
+        timeoutOverlay.classList.remove('hidden');
+        requestAnimationFrame(() => timeoutOverlay.classList.add('visible'));
     }
 
     update(rawDt) {
@@ -257,6 +264,7 @@ export class Game {
                 }
                 if (overlay) {
                     overlay.classList.remove('hidden');
+                    requestAnimationFrame(() => overlay.classList.add('visible'));
                 }
             };
             return;

@@ -33,13 +33,24 @@ async function init() {
     // Register game loop ticker
     app.ticker.add((ticker) => game.update(ticker.deltaMS));
 
-    // Wire up start button
-    const startScreen = document.getElementById('start-screen');
+    // Boot sequence animation
+    const bootLines = document.querySelectorAll('.boot-line');
     const startButton = document.getElementById('start-button');
+    bootLines.forEach((line) => {
+        const delay = parseInt(line.dataset.delay, 10) || 0;
+        setTimeout(() => line.classList.add('visible'), delay);
+    });
+    setTimeout(() => startButton.classList.add('visible'), 2000);
+
+    // Wire up start button with fade transition
+    const startScreen = document.getElementById('start-screen');
     startButton.addEventListener('click', () => {
         audio.init();
-        game.start();
-        startScreen.style.display = 'none';
+        startScreen.classList.add('fading');
+        setTimeout(() => {
+            startScreen.style.display = 'none';
+            game.start();
+        }, 300);
     });
 
     console.log('Holding Pattern initialized');
