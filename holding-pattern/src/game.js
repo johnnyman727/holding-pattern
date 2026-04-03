@@ -17,6 +17,7 @@ export class Game {
         this.selectedAircraft = null;
         this.timeScale = 1.0;
         this.crashPair = null;
+        this.timeDilationTimer = 0;
     }
 
     start() {
@@ -30,12 +31,23 @@ export class Game {
         this.spawner = new Spawner(this.airport);
         this.collisionDetector = new CollisionDetector();
         this.crashPair = null;
+        this.timeScale = 1.0;
+        this.timeDilationTimer = 0;
     }
 
-    update(dt) {
+    update(rawDt) {
         if (this.state !== 'playing') return;
 
-        dt *= this.timeScale;
+        // Time dilation: decrement timer with raw dt before scaling
+        if (this.timeDilationTimer > 0) {
+            this.timeDilationTimer -= rawDt;
+            if (this.timeDilationTimer <= 0) {
+                this.timeDilationTimer = 0;
+                this.timeScale = 1.0;
+            }
+        }
+
+        const dt = rawDt * this.timeScale;
         this.elapsed += dt;
 
         this.spawner.update(dt, this.elapsed, this.aircraft);
@@ -107,13 +119,20 @@ export class Game {
         for (const [a, b] of nearMisses) {
             this.nearMisses++;
             console.log('NEAR MISS!', a.callsign, b.callsign);
+
+            // Trigger time dilation
+            this.timeScale = 0.5;
+            this.timeDilationTimer = 500;
+
+            // Trigger visual effect
+            this.renderer.addNearMissEffect(a, b);
         }
 
         this.collisionDetector.update(dt);
 
         this.aircraft = this.aircraft.filter(a => a.isActive());
 
-        this.renderer.updateAircraft(this.aircraft);
+        this.renderer.updateAircraft(this.aircraft, rawDt);
     }
 
     selectAircraft(aircraft) {

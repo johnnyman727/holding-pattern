@@ -14,6 +14,8 @@ export class Renderer {
         this.stage.addChild(this.pathLayer);
         this.stage.addChild(this.aircraftLayer);
         this.stage.addChild(this.effectsLayer);
+
+        this.nearMissEffects = [];
     }
 
     drawAirport(airport) {
@@ -107,14 +109,18 @@ export class Renderer {
         this.effectsLayer.removeChildren();
     }
 
-    drawAircraft(aircraft) {
+    drawAircraft(aircraft, nearMiss = false) {
         const container = new PIXI.Container();
 
         // Determine color and alpha based on state
         let color = COLORS.AIRCRAFT_ACTIVE;
         let alpha = 1.0;
 
-        if (aircraft.state === 'holding') {
+        if (nearMiss) {
+            // Flash red during near-miss
+            const flash = Math.sin(Date.now() / 80) > 0;
+            color = flash ? COLORS.DANGER : COLORS.AIRCRAFT_ACTIVE;
+        } else if (aircraft.state === 'holding') {
             color = COLORS.AIRCRAFT_HOLDING;
             alpha = Math.sin(Date.now() / 300) * 0.3 + 0.7;
         } else if (aircraft.state === 'at_gate') {
@@ -211,18 +217,70 @@ export class Renderer {
         this.pathLayer.addChild(gfx);
     }
 
-    updateAircraft(aircraftList) {
+    addNearMissEffect(aircraftA, aircraftB) {
+        const midX = (aircraftA.x + aircraftB.x) / 2;
+        const midY = (aircraftA.y + aircraftB.y) / 2;
+        this.nearMissEffects.push({
+            aircraftA,
+            aircraftB,
+            timer: 500,
+            midX,
+            midY,
+        });
+    }
+
+    updateAircraft(aircraftList, dt) {
         this.aircraftLayer.removeChildren();
         this.pathLayer.removeChildren();
+        this.effectsLayer.removeChildren();
+
+        // Build a set of aircraft currently in a near-miss for color override
+        const nearMissAircraft = new Set();
+        for (const effect of this.nearMissEffects) {
+            nearMissAircraft.add(effect.aircraftA);
+            nearMissAircraft.add(effect.aircraftB);
+        }
 
         for (const aircraft of aircraftList) {
             if (!aircraft.isActive()) continue;
 
-            this.drawAircraft(aircraft);
+            if (nearMissAircraft.has(aircraft)) {
+                this.drawAircraft(aircraft, true);
+            } else {
+                this.drawAircraft(aircraft);
+            }
 
             if (aircraft.state === 'assigned') {
                 this.drawApproachPath(aircraft);
             }
+        }
+
+        // Draw near-miss effects
+        for (let i = this.nearMissEffects.length - 1; i >= 0; i--) {
+            const effect = this.nearMissEffects[i];
+            effect.timer -= (dt || 16);
+
+            if (effect.timer <= 0) {
+                this.nearMissEffects.splice(i, 1);
+                continue;
+            }
+
+            // Pulsing amber diamond at midpoint
+            const progress = 1 - (effect.timer / 500);
+            const scale = 1 + Math.sin(progress * Math.PI * 4) * 0.3;
+            const alpha = effect.timer / 500; // fade out over duration
+
+            const diamond = new PIXI.Graphics();
+            const size = 15 * scale;
+            diamond.moveTo(effect.midX, effect.midY - size);       // top
+            diamond.lineTo(effect.midX + size, effect.midY);       // right
+            diamond.lineTo(effect.midX, effect.midY + size);       // bottom
+            diamond.lineTo(effect.midX - size, effect.midY);       // left
+            diamond.closePath();
+            diamond.fill({ color: COLORS.WARNING, alpha: alpha });
+            diamond.stroke({ color: COLORS.WARNING, width: 2, alpha: alpha });
+
+            this.effectsLayer.addChild(diamond);
         }
     }
 }
