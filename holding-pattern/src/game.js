@@ -73,6 +73,16 @@ export class Game {
         aircraft.selected = true;
     }
 
+    assignRunway(aircraft, runway) {
+        aircraft.assignRunway(runway);
+        this.deselectAll();
+    }
+
+    clearForTakeoff(aircraft, runway) {
+        aircraft.clearForTakeoff(runway);
+        this.deselectAll();
+    }
+
     deselectAll() {
         if (this.selectedAircraft) {
             this.selectedAircraft.selected = false;

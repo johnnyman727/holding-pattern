@@ -2,6 +2,7 @@ import { COLORS, GAME_WIDTH, GAME_HEIGHT } from './constants.js';
 import { Airport } from './airport.js';
 import { Renderer } from './renderer.js';
 import { Game } from './game.js';
+import { InputHandler } from './input.js';
 
 let app;
 let game;
@@ -22,6 +23,8 @@ async function init() {
     renderer.drawAirport(airport);
 
     game = new Game(app, airport, renderer);
+
+    const input = new InputHandler(app.canvas, game, airport, renderer);
 
     // Register game loop ticker
     app.ticker.add((ticker) => game.update(ticker.deltaMS));

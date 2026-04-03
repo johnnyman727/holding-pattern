@@ -91,6 +91,12 @@ export class Renderer {
         this.pathLayer.addChild(gfx);
     }
 
+    highlightRunways(runways) {
+        for (const runway of runways) {
+            this.drawRunwayHighlight(runway, COLORS.AIRCRAFT_ACTIVE);
+        }
+    }
+
     clearHighlights() {
         this.pathLayer.removeChildren();
     }
